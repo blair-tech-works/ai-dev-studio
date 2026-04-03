@@ -211,24 +211,43 @@ export default function DashboardPage() {
   const [evoRecs, setEvoRecs] = useState<EvoRecommendation[]>([]);
   const [loading, setLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+  const [simRunning, setSimRunning] = useState(false);
+  const [simToggling, setSimToggling] = useState(false);
 
   const fetchAll = useCallback(async () => {
     try {
-      const [a, m, kb, e] = await Promise.all([
+      const [a, m, kb, e, sim] = await Promise.all([
         fetch('/api/agents').then((r) => r.json()),
         fetch('/api/messages').then((r) => r.json()),
         fetch('/api/knowledge-base').then((r) => r.json()),
         fetch('/api/evo').then((r) => r.json()),
+        fetch('/api/simulator').then((r) => r.json()),
       ]);
       setAgents(a);
       setMessages(m);
       setKBArticles(kb);
       setEvoRecs(e);
+      setSimRunning(sim.running);
       setLastRefresh(new Date());
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const toggleSimulator = useCallback(async () => {
+    setSimToggling(true);
+    try {
+      const res = await fetch('/api/simulator', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: simRunning ? 'stop' : 'start' }),
+      });
+      const data = await res.json();
+      setSimRunning(data.running);
+    } finally {
+      setSimToggling(false);
+    }
+  }, [simRunning]);
 
   // Fetch tickets separately (no route yet — derive from messages for now)
   const fetchTickets = useCallback(async () => {
@@ -278,9 +297,9 @@ export default function DashboardPage() {
             <span className="font-semibold text-sm tracking-tight">AI Dev Studio</span>
             <span className="text-zinc-600 text-xs font-mono">v0.1</span>
           </div>
-          <div className="flex items-center gap-6 text-xs text-zinc-400">
+          <div className="flex items-center gap-4 text-xs text-zinc-400">
             <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className={`w-2 h-2 rounded-full bg-emerald-400 ${workingCount > 0 ? 'animate-pulse' : ''}`} />
               {workingCount} working
             </span>
             <span>{idleCount} idle</span>
@@ -289,6 +308,17 @@ export default function DashboardPage() {
               <span className="text-fuchsia-400 font-semibold">{proposedEvo} EVO pending</span>
             )}
             <span className="text-zinc-600">↻ {relativeTime(lastRefresh)}</span>
+            <button
+              onClick={toggleSimulator}
+              disabled={simToggling}
+              className={`px-3 py-1 rounded text-xs font-semibold transition-colors disabled:opacity-50 ${
+                simRunning
+                  ? 'bg-red-900 hover:bg-red-800 text-red-200 border border-red-700'
+                  : 'bg-emerald-800 hover:bg-emerald-700 text-emerald-100 border border-emerald-600'
+              }`}
+            >
+              {simToggling ? '...' : simRunning ? 'Stop Simulation' : 'Start Simulation'}
+            </button>
           </div>
         </div>
       </header>

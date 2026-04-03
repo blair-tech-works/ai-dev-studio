@@ -220,6 +220,46 @@ function seedKBArticles(): KBArticle[] {
       createdAt: new Date(now - 7 * 60_000),
       updatedAt: new Date(now - 7 * 60_000),
     },
+    {
+      id: 'KB-004',
+      title: 'Deployment SOP — Production Releases',
+      category: 'sop',
+      content: 'Production deploys require: (1) all CI checks green, (2) QA sign-off on staging, (3) security review if auth or data-access changed, (4) rollback plan documented, (5) devops on-call notified. Blue-green deploys preferred; canary for high-risk changes.',
+      refs: ['src/app/api/', '.github/workflows/'],
+      createdBy: 'devops',
+      createdAt: new Date(now - 30 * 60_000),
+      updatedAt: new Date(now - 30 * 60_000),
+    },
+    {
+      id: 'KB-005',
+      title: 'Code Review Best Practices',
+      category: 'best-practice',
+      content: 'All PRs require at least one approving review. Reviewers check: correctness, test coverage, security implications, and adherence to architecture patterns. PRs should be scoped to a single concern. Link the relevant ticket. Tag architect for API contract changes.',
+      refs: [],
+      createdBy: 'architect',
+      createdAt: new Date(now - 25 * 60_000),
+      updatedAt: new Date(now - 25 * 60_000),
+    },
+    {
+      id: 'KB-006',
+      title: 'Security Guidelines — API & Auth',
+      category: 'sop',
+      content: 'All /api/* routes must authenticate via API key (header: X-API-Key) or session cookie. Never log secrets or PII. Validate and sanitize all user input at the boundary. Use parameterized queries. Run dependency audits weekly. OWASP Top 10 checklist required before any auth-touching PR.',
+      refs: ['src/app/api/'],
+      createdBy: 'security',
+      createdAt: new Date(now - 20 * 60_000),
+      updatedAt: new Date(now - 20 * 60_000),
+    },
+    {
+      id: 'KB-007',
+      title: 'Incident Response Process',
+      category: 'incident',
+      content: 'P0/P1 incidents: page on-call immediately, open a war-room channel, assign incident commander. Within 1h: root cause hypothesis. Within 4h: mitigation or rollback. Post-mortem required within 48h. Document timeline, impact, root cause, and action items in this KB.',
+      refs: [],
+      createdBy: 'devops',
+      createdAt: new Date(now - 45 * 60_000),
+      updatedAt: new Date(now - 45 * 60_000),
+    },
   ];
 }
 
@@ -307,4 +347,54 @@ export function updateEvoStatus(
   if (idx === -1) return null;
   state.evoRecommendations[idx] = { ...state.evoRecommendations[idx], status };
   return state.evoRecommendations[idx];
+}
+
+export function addTicket(
+  ticket: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt' | 'messages'>
+): Ticket {
+  const newTicket: Ticket = {
+    ...ticket,
+    id: makeId('TICKET'),
+    messages: [],
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+  state.tickets.push(newTicket);
+  return newTicket;
+}
+
+export function updateTicketStatus(
+  ticketId: string,
+  status: Ticket['status']
+): Ticket | null {
+  const idx = state.tickets.findIndex((t) => t.id === ticketId);
+  if (idx === -1) return null;
+  state.tickets[idx] = { ...state.tickets[idx], status, updatedAt: new Date() };
+  return state.tickets[idx];
+}
+
+export function addKBArticle(
+  article: Omit<KBArticle, 'id' | 'createdAt' | 'updatedAt' | 'refs'>
+): KBArticle {
+  const newArticle: KBArticle = {
+    ...article,
+    id: makeId('KB'),
+    refs: [],
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+  state.kbArticles.push(newArticle);
+  return newArticle;
+}
+
+export function addEvoRecommendation(
+  rec: Omit<EvoRecommendation, 'id' | 'createdAt'>
+): EvoRecommendation {
+  const newRec: EvoRecommendation = {
+    ...rec,
+    id: makeId('EVO'),
+    createdAt: new Date(),
+  };
+  state.evoRecommendations.push(newRec);
+  return newRec;
 }
