@@ -211,6 +211,7 @@ export default function DashboardPage() {
   const [evoRecs, setEvoRecs] = useState<EvoRecommendation[]>([]);
   const [loading, setLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+  const [simRunning, setSimRunning] = useState(false);
 
   const fetchAll = useCallback(async () => {
     try {
@@ -252,6 +253,17 @@ export default function DashboardPage() {
     return () => clearInterval(interval);
   }, [fetchAll, fetchTickets]);
 
+  const toggleSimulator = async () => {
+    const action = simRunning ? 'stop' : 'start';
+    const res = await fetch('/api/simulator', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action }),
+    });
+    const data = await res.json();
+    setSimRunning(data.running);
+  };
+
   const handleEvoAction = async (id: string, status: 'approved' | 'rejected') => {
     await fetch('/api/evo', {
       method: 'POST',
@@ -289,6 +301,16 @@ export default function DashboardPage() {
               <span className="text-fuchsia-400 font-semibold">{proposedEvo} EVO pending</span>
             )}
             <span className="text-zinc-600">↻ {relativeTime(lastRefresh)}</span>
+            <button
+              onClick={toggleSimulator}
+              className={`px-3 py-1 rounded text-xs font-semibold transition-colors ${
+                simRunning
+                  ? 'bg-red-700 hover:bg-red-600 text-red-100'
+                  : 'bg-emerald-700 hover:bg-emerald-600 text-emerald-100'
+              }`}
+            >
+              {simRunning ? 'Stop Simulation' : 'Start Simulation'}
+            </button>
           </div>
         </div>
       </header>
